@@ -72,6 +72,18 @@ variable "force_destroy_error_bucket" {
   default     = false
 }
 
+variable "access_log_bucket" {
+  description = "Name of an existing bucket that receives S3 server access logs for the error bucket. Null leaves access logging off, since it needs a separate bucket the module does not create."
+  type        = string
+  default     = null
+}
+
+variable "access_log_prefix" {
+  description = "Key prefix for the error bucket's access logs in access_log_bucket. The bucket name is appended."
+  type        = string
+  default     = "s3-access/"
+}
+
 variable "tags" {
   description = "Tags for every resource that takes them. ManagedBy = terraform is always added."
   type        = map(string)

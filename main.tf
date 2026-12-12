@@ -70,6 +70,49 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "errors" {
   }
 }
 
+# Versioning keeps a refused batch recoverable if it is overwritten or deleted
+# before an operator has replayed it. The lifecycle rule below expires
+# noncurrent versions on the same schedule, so storage stays bounded.
+resource "aws_s3_bucket_versioning" "errors" {
+  bucket = aws_s3_bucket.errors.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+# Firehose writes over HTTPS with its IAM role; nothing should ever reach the
+# bucket over plain HTTP.
+resource "aws_s3_bucket_policy" "errors" {
+  bucket = aws_s3_bucket.errors.id
+
+  policy = jsonencode({
+    "Version" : "2012-10-17",
+    "Statement" : [
+      {
+        "Sid" : "DenyInsecureTransport",
+        "Effect" : "Deny",
+        "Principal" : "*",
+        "Action" : "s3:*",
+        "Resource" : [aws_s3_bucket.errors.arn, "${aws_s3_bucket.errors.arn}/*"],
+        "Condition" : { "Bool" : { "aws:SecureTransport" : "false" } }
+      }
+    ]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.errors]
+}
+
+# Server access logging needs a second bucket to receive the logs, which an
+# account usually already has. It is on whenever access_log_bucket is set.
+resource "aws_s3_bucket_logging" "errors" {
+  count = var.access_log_bucket == null ? 0 : 1
+
+  bucket        = aws_s3_bucket.errors.id
+  target_bucket = var.access_log_bucket
+  target_prefix = "${var.access_log_prefix}${aws_s3_bucket.errors.id}/"
+}
+
 resource "aws_s3_bucket_lifecycle_configuration" "errors" {
   bucket = aws_s3_bucket.errors.id
 
@@ -81,6 +124,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "errors" {
 
     expiration {
       days = var.error_retention_days
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = var.error_retention_days
     }
   }
 }

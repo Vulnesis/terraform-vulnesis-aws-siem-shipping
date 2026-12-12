@@ -12,6 +12,8 @@ It creates three Firehose delivery streams that post to `ingest.vulnes.is` (`ing
 
 Batches Guardian refuses after five minutes of retries land in `vulnetix-siem-errors-<account>-<region>`, kept for 14 days by default. Nothing here grants Vulnesis any access to the account.
 
+The error bucket blocks public access, is encrypted (SSE-S3), is versioned with noncurrent versions expired on the same schedule, and denies any request not made over TLS. Set `access_log_bucket` to an existing log bucket to turn on S3 server access logging for it. The module does not replicate the bucket or add CloudTrail S3 data events: the batches are short-lived, and data events belong to the account trail.
+
 ## Usage
 
 ```hcl
@@ -42,6 +44,8 @@ With no `vpc_ids`, only CloudTrail is sent. CloudTrail events reach EventBridge 
 | `send_cloudtrail` | Send CloudTrail management write events and console sign-ins. | `bool` | `true` | no |
 | `error_retention_days` | Days to keep refused batches. | `number` | `14` | no |
 | `force_destroy_error_bucket` | Let `terraform destroy` delete the error bucket while it holds batches. | `bool` | `false` | no |
+| `access_log_bucket` | Existing bucket that receives server access logs for the error bucket. `null` leaves logging off. | `string` | `null` | no |
+| `access_log_prefix` | Key prefix for those logs; the bucket name is appended. | `string` | `"s3-access/"` | no |
 | `tags` | Tags for every resource that takes them. `ManagedBy = "terraform"` is always added. | `map(string)` | `{}` | no |
 
 ## Outputs
