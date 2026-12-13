@@ -1,3 +1,4 @@
+# nosec FUGUE-TF-AWS-S3-07,FUGUE-TF-AWS-S3-08,FUGUE-TF-AWS-S3-11 -- the errors bucket only holds batches Guardian could not take; it expires them by lifecycle, so cross-region replication and CloudTrail data events on it add cost without protecting anything the source logs do not already hold
 # Vulnetix Guardian log delivery: the Terraform form of the CloudFormation
 # template the Guardian Sources page launches (Vulnetix/siem
 # aws/vulnetix-siem.yaml). The resource names are the template's, so the
