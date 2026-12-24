@@ -18,13 +18,21 @@ The error bucket blocks public access, is encrypted (SSE-S3), is versioned with 
 
 ```hcl
 module "vulnetix_siem" {
-  source  = "Vulnesis/aws-siem-shipping/vulnetix"
-  version = "~> 2.0"
+  source  = "vulnesis/aws-siem-shipping/vulnesis"
+  version = "2.0.0-rc.1"
 
   ingest_token = var.guardian_ingest_token # gdn_..., from the Guardian Sources page
   vpc_ids      = ["vpc-0abc1234def567890"]
 }
 ```
+
+The registry address is the OpenTofu registry's. With Terraform, use the repository as the source and leave `version` out:
+
+```hcl
+  source = "git::https://github.com/Vulnesis/terraform-vulnesis-aws-siem-shipping.git?ref=v2.0.0-rc.1"
+```
+
+2.0.0-rc.1 is a release candidate: `~> 1.0`, `>= 1.0` and a module call without a version never select it. The [changelog](CHANGELOG.md) has the upgrade steps and what to set if you stay on 1.0.0.
 
 With no `vpc_ids`, only CloudTrail is sent. CloudTrail events reach EventBridge only while a trail logs management events. The trail from [terraform-vulnetix-aws-onboarding](https://github.com/Vulnesis/terraform-vulnetix-aws-onboarding) does, and so does any organisation trail.
 
