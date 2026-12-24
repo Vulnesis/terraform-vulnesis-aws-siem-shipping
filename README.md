@@ -19,7 +19,7 @@ The error bucket blocks public access, is encrypted (SSE-S3), is versioned with 
 ```hcl
 module "vulnetix_siem" {
   source  = "Vulnesis/aws-siem-shipping/vulnetix"
-  version = "~> 1.0"
+  version = "~> 2.0"
 
   ingest_token = var.guardian_ingest_token # gdn_..., from the Guardian Sources page
   vpc_ids      = ["vpc-0abc1234def567890"]
