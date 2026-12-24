@@ -10,13 +10,19 @@ variable "ingest_token" {
 }
 
 variable "ingest_host" {
-  description = "The Guardian ingest host. Change it only when Vulnetix support asks you to. Under brand = \"vulnesis\" a vulnetix.com host maps onto vulnes.is (ingest.vulnetix.com is ingest.vulnes.is); any other host is used as given."
+  description = "The Guardian ingest host. Change it only when Vulnesis support asks you to. A vulnetix.com host is used as its vulnes.is one (ingest.vulnetix.com is ingest.vulnes.is); any other host is used as given."
   type        = string
-  default     = "ingest.vulnetix.com"
+  default     = "ingest.vulnes.is"
+
+  validation {
+    condition     = !can(regex("(?i)(^|\\.)vulnetix\\.app(:[0-9]+)?$", var.ingest_host))
+    error_message = "The ingest_host must not be on vulnetix.app, which is not in use. Leave it out to use ingest.vulnes.is."
+  }
 }
 
+# tflint-ignore: terraform_unused_declarations
 variable "brand" {
-  description = "The brand to ship to: \"vulnesis\" (vulnes.is, the default) or \"vulnetix\" (vulnetix.com, retired). It only changes the ingest host: under vulnesis a vulnetix.com host maps onto vulnes.is, its subdomain labels joined by hyphens (ingest.vulnetix.com is ingest.vulnes.is, api.vdb.vulnetix.com is api-vdb.vulnes.is). Resource names, IAM roles and every other identifier stay the same."
+  description = "Either \"vulnesis\" or \"vulnetix\". It has no effect: the streams deliver to vulnes.is for both. Accepted so that a configuration that sets it stays valid."
   type        = string
   default     = "vulnesis"
 
