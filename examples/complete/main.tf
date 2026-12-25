@@ -21,8 +21,7 @@ module "vulnetix_siem" {
   source = "../.."
 
   ingest_token = data.aws_secretsmanager_secret_version.guardian.secret_string
-  ingest_host  = "ingest.vulnetix.com"
-  brand        = "vulnesis"
+  ingest_host  = "ingest.vulnes.is"
   vpc_ids      = data.aws_vpcs.production.ids
 
   send_flow_logs     = true

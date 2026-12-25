@@ -4,7 +4,7 @@
 # aws/vulnetix-siem.yaml). The resource names are the template's, so the
 # two are interchangeable, and an account runs one or the other per region.
 #
-# Three Firehose streams deliver to ingest.vulnetix.com over HTTPS with the
+# Three Firehose streams deliver to ingest.vulnes.is over HTTPS with the
 # Guardian ingest token: VPC flow logs, Route 53 Resolver query logs and
 # CloudTrail. Nothing here grants Vulnetix any access to the account.
 
@@ -28,22 +28,20 @@ locals {
 
   tags = merge({ ManagedBy = "terraform" }, var.tags)
 
-  # The ingest host for the brand. Under vulnetix it is var.ingest_host as
-  # given. Under vulnesis a vulnetix.com host (with an optional port) maps
-  # onto vulnes.is: vulnetix.com is vulnes.is, and a subdomain's labels are
-  # joined by hyphens (ingest.vulnetix.com is ingest.vulnes.is,
+  # The ingest host. A host from before the domain changed (with an optional
+  # port) becomes its present one: vulnetix.com is vulnes.is, and a subdomain's
+  # labels are joined by hyphens (ingest.vulnetix.com is ingest.vulnes.is,
   # api.vdb.vulnetix.com is api-vdb.vulnes.is). Any other host is unchanged.
   ingest_host_parts = regex("^(.*?)(:[0-9]+)?$", var.ingest_host)
   ingest_host_name  = lower(local.ingest_host_parts[0])
   ingest_host_port  = local.ingest_host_parts[1] == null ? "" : local.ingest_host_parts[1]
   ingest_host_sub   = trimsuffix(local.ingest_host_name, ".vulnetix.com")
-  ingest_host_vulnesis = (
+  ingest_host = (
     local.ingest_host_name == "vulnetix.com" ? "vulnes.is${local.ingest_host_port}" :
     endswith(local.ingest_host_name, ".vulnetix.com") && can(regex("^[a-z0-9-]+(\\.[a-z0-9-]+)*$", local.ingest_host_sub)) ?
     "${replace(local.ingest_host_sub, ".", "-")}.vulnes.is${local.ingest_host_port}" :
     var.ingest_host
   )
-  ingest_host = var.brand == "vulnesis" ? local.ingest_host_vulnesis : var.ingest_host
 }
 
 # Batches Guardian could not take after five minutes of retries land here.

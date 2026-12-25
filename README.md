@@ -4,7 +4,7 @@
 
 Ships an AWS account's logs to Vulnesis Guardian, the Vulnesis SIEM. This is the Terraform form of the CloudFormation stack the Guardian Sources page launches, with the same resource names, so use one or the other in each region.
 
-It creates three Firehose delivery streams that post to `ingest.vulnes.is` (`ingest.vulnes.is` with `brand = "vulnesis"`) over HTTPS with your Guardian ingest token:
+It creates three Firehose delivery streams that post to `ingest.vulnes.is` over HTTPS with your Guardian ingest token:
 
 - `vulnetix-siem-flow`: VPC flow logs for the VPCs you name, in the format Guardian parses.
 - `vulnetix-siem-dns`: Route 53 Resolver query logs for the same VPCs.
@@ -18,13 +18,21 @@ The error bucket blocks public access, is encrypted (SSE-S3), is versioned with 
 
 ```hcl
 module "vulnetix_siem" {
-  source  = "Vulnesis/aws-siem-shipping/vulnetix"
-  version = "~> 1.0"
+  source  = "vulnesis/aws-siem-shipping/vulnesis"
+  version = "2.0.0-rc.1"
 
   ingest_token = var.guardian_ingest_token # gdn_..., from the Guardian Sources page
   vpc_ids      = ["vpc-0abc1234def567890"]
 }
 ```
+
+The registry address is the OpenTofu registry's. With Terraform, use the repository as the source and leave `version` out:
+
+```hcl
+  source = "git::https://github.com/Vulnesis/terraform-vulnesis-aws-siem-shipping.git?ref=v2.0.0-rc.1"
+```
+
+2.0.0-rc.1 is a release candidate: `~> 1.0`, `>= 1.0` and a module call without a version never select it. The [changelog](CHANGELOG.md) has the upgrade steps and what to set if you stay on 1.0.0.
 
 With no `vpc_ids`, only CloudTrail is sent. CloudTrail events reach EventBridge only while a trail logs management events. The trail from [terraform-vulnetix-aws-onboarding](https://github.com/Vulnesis/terraform-vulnetix-aws-onboarding) does, and so does any organisation trail.
 
@@ -36,8 +44,8 @@ With no `vpc_ids`, only CloudTrail is sent. CloudTrail events reach EventBridge 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | `ingest_token` | The Guardian ingest token (`gdn_...`) from the Guardian Sources page. Sensitive. | `string` | n/a | yes |
-| `ingest_host` | The Guardian ingest host. Under `brand = "vulnesis"` a vulnes.is host maps onto vulnes.is; any other host is used as given. | `string` | `"ingest.vulnes.is"` | no |
-| `brand` | `"vulnetix"` (vulnes.is) or `"vulnesis"` (vulnes.is). Only changes the ingest host; see [Brand](#brand). | `string` | `"vulnetix"` | no |
+| `ingest_host` | The Guardian ingest host. A vulnetix.com host is used as its vulnes.is one; any other host is used as given. | `string` | `"ingest.vulnes.is"` | no |
+| `brand` | `"vulnesis"` or `"vulnetix"`. No effect; accepted so that a configuration that sets it stays valid. | `string` | `"vulnesis"` | no |
 | `vpc_ids` | VPCs to send flow logs and DNS query logs for. Empty sends CloudTrail only. | `list(string)` | `[]` | no |
 | `send_flow_logs` | Send VPC flow logs for `vpc_ids`. | `bool` | `true` | no |
 | `send_resolver_logs` | Send Route 53 Resolver query logs for `vpc_ids`. | `bool` | `true` | no |
@@ -70,9 +78,9 @@ With no `vpc_ids`, only CloudTrail is sent. CloudTrail events reach EventBridge 
 
 Firehose sends the token as the access key on every delivery, and the AWS provider keeps a Firehose access key in the Terraform state. Pass the token from a secret store, as the complete example does, and keep the state encrypted. To rotate it, issue a new token on the Guardian Sources page and apply with the new value.
 
-## Brand
+## Ingest host
 
-The module ships to Vulnesis (vulnes.is) by default. Set `brand = "vulnesis"` to ship to Vulnesis (vulnes.is) instead: the ingest host `ingest.vulnes.is` becomes `ingest.vulnes.is`. Any vulnes.is host maps onto vulnes.is with its subdomain labels joined by hyphens (`api-vdb.vulnes.is` is `api-vdb.vulnes.is`), a port is kept, and any other `ingest_host` is used as given. Resource names, the IAM role, the error bucket name and every other identifier stay the same under either brand, so switching brand only changes the delivery streams' endpoint URL.
+The streams deliver to `ingest.vulnes.is`. An `ingest_host` on vulnetix.com is used as its vulnes.is address: subdomain labels are joined by hyphens (`api.vdb.vulnetix.com` is `api-vdb.vulnes.is`) and a port is kept. Any other host is used as given. Applying this version to streams that deliver to the old host changes their endpoint URL in place.
 
 ## Development
 
